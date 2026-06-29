@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Administración Remota{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-shield-shaded"></i> Administración Remota</h2>
+
+<div class="card bg-dark">
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Seleccionar Computadora</label>
+                <select class="form-select" id="computerSelect">
+                    <option value="">-- Seleccionar --</option>
+                    {% for c in computers %}
+                    <option value="{{ c.nombre_equipo }}">{{ c.nombre_equipo }} ({{ c.ip }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="card bg-secondary bg-opacity-25 h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-image" style="font-size: 2rem; color: #0dcaf0;"></i>
+                        <h6 class="mt-2">Cambiar Fondo</h6>
+                        <input type="file" class="form-control form-control-sm mb-2" id="wallpaperFile" accept="image/*">
+                        <button class="btn btn-sm btn-info" onclick="sendRemote('change_wallpaper')">Aplicar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card bg-secondary bg-opacity-25 h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-camera" style="font-size: 2rem; color: #198754;"></i>
+                        <h6 class="mt-2">Captura de Pantalla</h6>
+                        <button class="btn btn-sm btn-success" onclick="sendRemote('capture_screenshot')">Solicitar</button>
+                        <div id="screenshotResult" class="mt-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card bg-secondary bg-opacity-25 h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-mouse" style="font-size: 2rem; color: #ffc107;"></i>
+                        <h6 class="mt-2">Mouse</h6>
+                        <button class="btn btn-sm btn-warning me-1" onclick="sendRemote('freeze_mouse')">Congelar</button>
+                        <button class="btn btn-sm btn-success" onclick="sendRemote('unfreeze_mouse')">Descongelar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card bg-secondary bg-opacity-25 h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-arrow-repeat" style="font-size: 2rem; color: #dc3545;"></i>
+                        <h6 class="mt-2">Reiniciar Equipo</h6>
+                        <button class="btn btn-sm btn-danger" onclick="sendRemote('restart')">Reiniciar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card bg-secondary bg-opacity-25 h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-chat-dots" style="font-size: 2rem; color: #0dcaf0;"></i>
+                        <h6 class="mt-2">Enviar Mensaje</h6>
+                        <input type="text" class="form-control form-control-sm mb-2" id="messageText" placeholder="Mensaje...">
+                        <button class="btn btn-sm btn-info" onclick="sendRemote('show_message')">Enviar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="remoteStatus" class="mt-3"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function sendRemote(action) {
+        const computer = document.getElementById('computerSelect').value;
+        if (!computer) {
+            document.getElementById('remoteStatus').innerHTML = '<div class="alert alert-warning">Seleccione una computadora</div>';
+            return;
+        }
+
+        const params = {};
+        if (action === 'change_wallpaper') {
+            const fileInput = document.getElementById('wallpaperFile');
+            if (!fileInput.files.length) {
+                document.getElementById('remoteStatus').innerHTML = '<div class="alert alert-warning">Seleccione una imagen</div>';
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            const uploadResp = await fetch('/api/upload-wallpaper', { method: 'POST', body: formData });
+            const uploadData = await uploadResp.json();
+            params.image_url = uploadData.path;
+        }
+
+        if (action === 'show_message') {
+            params.message = document.getElementById('messageText').value;
+        }
+
+        document.getElementById('remoteStatus').innerHTML = '<div class="alert alert-info">Enviando comando...</div>';
+
+        try {
+            const resp = await fetch(`/api/remote/${computer}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, params })
+            });
+            const data = await resp.json();
+            if (data.success) {
+                document.getElementById('remoteStatus').innerHTML = '<div class="alert alert-success">Comando enviado correctamente</div>';
+            } else {
+                document.getElementById('remoteStatus').innerHTML = '<div class="alert alert-warning">La computadora no está conectada</div>';
+            }
+        } catch(e) {
+            document.getElementById('remoteStatus').innerHTML = '<div class="alert alert-danger">Error al enviar comando</div>';
+        }
+    }
+</script>
+{% endblock %}

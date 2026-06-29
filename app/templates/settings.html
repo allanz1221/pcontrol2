@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Configuración{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-gear"></i> Configuración</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card bg-dark">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-key"></i> Contraseña Maestra</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">Esta contraseña permite cerrar forzadamente el cliente PControl desde cualquier computadora del laboratorio.</p>
+                <form id="masterPwForm">
+                    <div class="mb-3">
+                        <label class="form-label">Nueva contraseña maestra</label>
+                        <input type="text" class="form-control" id="masterPassword" maxlength="20" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                    <span id="saveStatus" class="ms-2"></span>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function loadMasterPassword() {
+        try {
+            const resp = await fetch('/api/config/master-password');
+            const data = await resp.json();
+            document.getElementById('masterPassword').value = data.valor || '2026';
+        } catch(e) {}
+    }
+
+    document.getElementById('masterPwForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const valor = document.getElementById('masterPassword').value;
+        if (!valor) return;
+        const status = document.getElementById('saveStatus');
+        try {
+            const resp = await fetch('/api/config/master-password', {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({valor})
+            });
+            const data = await resp.json();
+            if (data.success) {
+                status.innerHTML = '<span class="text-success">✓ Guardado</span>';
+            } else {
+                status.innerHTML = '<span class="text-danger">✗ Error</span>';
+            }
+        } catch(e) {
+            status.innerHTML = '<span class="text-danger">✗ Error de conexión</span>';
+        }
+        setTimeout(() => status.innerHTML = '', 3000);
+    });
+
+    loadMasterPassword();
+</script>
+{% endblock %}

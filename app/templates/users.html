@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Usuarios{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-people"></i> Usuarios Registrados</h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" onclick="clearForm()">
+        <i class="bi bi-plus-lg"></i> Nuevo Usuario
+    </button>
+</div>
+
+<div class="card bg-dark">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Expediente</th>
+                        <th>Nombre Completo</th>
+                        <th>Carrera</th>
+                        <th>Correo</th>
+                        <th>Teléfono</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td><strong>{{ u.expediente }}</strong></td>
+                        <td>{{ u.nombre }}</td>
+                        <td>{{ u.carrera }}</td>
+                        <td>{{ u.correo or '--' }}</td>
+                        <td>{{ u.telefono or '--' }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-info" onclick="editUser({{ u.id }})"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser({{ u.id }})"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Nuevo Usuario</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="userForm">
+                <div class="modal-body">
+                    <input type="hidden" id="userId">
+                    <div class="mb-3">
+                        <label class="form-label">Expediente</label>
+                        <input type="text" class="form-control" id="expediente" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre Completo</label>
+                        <input type="text" class="form-control" id="nombre" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Carrera</label>
+                        <input type="text" class="form-control" id="carrera" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Correo Electrónico</label>
+                        <input type="email" class="form-control" id="correo">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" class="form-control" id="telefono">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function clearForm() {
+        document.getElementById('userId').value = '';
+        document.getElementById('expediente').value = '';
+        document.getElementById('nombre').value = '';
+        document.getElementById('carrera').value = '';
+        document.getElementById('correo').value = '';
+        document.getElementById('telefono').value = '';
+        document.getElementById('modalTitle').textContent = 'Nuevo Usuario';
+        document.getElementById('expediente').disabled = false;
+    }
+
+    async function editUser(id) {
+        clearForm();
+        document.getElementById('modalTitle').textContent = 'Editar Usuario';
+        document.getElementById('userId').value = id;
+        document.getElementById('expediente').disabled = true;
+        try {
+            const resp = await fetch('/api/users');
+            const users = await resp.json();
+            const u = users.find(x => x.id === id);
+            if (u) {
+                document.getElementById('expediente').value = u.expediente;
+                document.getElementById('nombre').value = u.nombre;
+                document.getElementById('carrera').value = u.carrera;
+                document.getElementById('correo').value = u.correo || '';
+                document.getElementById('telefono').value = u.telefono || '';
+            }
+        } catch(e) {}
+        new bootstrap.Modal(document.getElementById('userModal')).show();
+    }
+
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('userId').value;
+        const data = {
+            expediente: document.getElementById('expediente').value,
+            nombre: document.getElementById('nombre').value,
+            carrera: document.getElementById('carrera').value,
+            correo: document.getElementById('correo').value || null,
+            telefono: document.getElementById('telefono').value || null,
+        };
+        try {
+            const url = id ? `/api/users/${id}` : '/api/users';
+            const method = id ? 'PUT' : 'POST';
+            const resp = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(id ? { nombre: data.nombre, carrera: data.carrera, correo: data.correo, telefono: data.telefono } : data)
+            });
+            if (resp.ok) location.reload();
+        } catch(e) {}
+    });
+
+    async function deleteUser(id) {
+        if (!confirm('¿Eliminar este usuario?')) return;
+        await fetch(`/api/users/${id}`, { method: 'DELETE' });
+        location.reload();
+    }
+</script>
+{% endblock %}

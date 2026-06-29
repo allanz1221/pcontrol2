@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
+    <span class="badge bg-success fs-6" id="server-status"><i class="bi bi-check-circle"></i> Servidor en línea</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-dark stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Total Equipos</h6>
+                        <h2 class="mb-0">{{ total_computers }}</h2>
+                    </div>
+                    <i class="bi bi-pc-display text-primary" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-dark stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Conectados</h6>
+                        <h2 class="mb-0 online">{{ connected }}</h2>
+                    </div>
+                    <i class="bi bi-wifi text-success" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-dark stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Ocupados</h6>
+                        <h2 class="mb-0 occupied">{{ occupied }}</h2>
+                    </div>
+                    <i class="bi bi-person-fill text-warning" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-dark stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Usuarios</h6>
+                        <h2 class="mb-0">{{ total_users }}</h2>
+                    </div>
+                    <i class="bi bi-people text-info" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card bg-dark">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-pc"></i> Equipos del Laboratorio</h5>
+        <span class="text-muted" id="refresh-info">Actualizando...</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Equipo</th>
+                        <th>IP</th>
+                        <th>Estado</th>
+                        <th>Usuario</th>
+                        <th>Última Conexión</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in computers %}
+                    <tr>
+                        <td><strong>{{ c.nombre_equipo }}</strong></td>
+                        <td>{{ c.ip }}</td>
+                        <td>
+                            {% if c.estado == 'ocupado' %}
+                                <span class="badge bg-warning text-dark">Ocupado</span>
+                            {% elif c.estado == 'conectado' %}
+                                <span class="badge bg-success">Conectado</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Desconectado</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ c.usuario_nombre or '--' }}</td>
+                        <td>{{ c.ultima_conexion.strftime('%d/%m/%Y %H:%M') if c.ultima_conexion else '--' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function refreshDashboard() {
+        try {
+            const resp = await fetch('/api/dashboard/stats');
+            if (!resp.ok) return;
+            const data = await resp.json();
+            document.querySelector('.stat-card:nth-child(1) h2').textContent = data.total_computers;
+            document.querySelector('.stat-card:nth-child(2) h2').textContent = data.connected;
+            document.querySelector('.stat-card:nth-child(3) h2').textContent = data.occupied;
+            document.querySelector('.stat-card:nth-child(4) h2').textContent = data.total_users;
+            document.getElementById('server-status').className = 'badge bg-success fs-6';
+            document.getElementById('server-status').innerHTML = '<i class="bi bi-check-circle"></i> Servidor en línea';
+        } catch (e) {
+            document.getElementById('server-status').className = 'badge bg-danger fs-6';
+            document.getElementById('server-status').innerHTML = '<i class="bi bi-exclamation-circle"></i> Servidor fuera de línea';
+        }
+    }
+    setInterval(refreshDashboard, 5000);
+</script>
+{% endblock %}
